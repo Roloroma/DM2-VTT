@@ -1,0 +1,636 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DM2 VTT</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <main>
+    <section id="menuView" class="view active">
+      <h1>DM2 VTT</h1>
+      <div class="menu-grid">
+        <button class="menu-card" type="button" data-view="environmentView">
+          <strong>Create New Scene</strong>
+          <span>Build an environment block with canvas, background, and grid settings.</span>
+        </button>
+        <button class="menu-card" type="button" data-view="loadSceneView">
+          <strong>Load Scene</strong>
+          <span>Open a room snapshot from l.dm.am and work from the latest posted state.</span>
+        </button>
+        <button class="menu-card" type="button" data-view="tokenView">
+          <strong>Create Actor</strong>
+          <span>Crop character or NPC art, add actor stats, and generate actor YAML.</span>
+        </button>
+      </div>
+    </section>
+
+    <section id="environmentView" class="view">
+      <div class="topline">
+        <h1>Create New Scene</h1>
+        <button type="button" data-view="menuView">Menu</button>
+      </div>
+      <div class="environment-workbench">
+        <section class="panel stack environment-sidebar">
+          <button id="environmentImportButton" type="button">Import Environment</button>
+          <label>Scene name
+            <input id="environmentName" value="New Scene" autocomplete="off">
+          </label>
+          <div class="input-action-row">
+            <label>Background image URL
+              <input id="environmentBackgroundUrl" placeholder="https://..." autocomplete="off">
+            </label>
+            <button id="environmentImportSize" class="icon-button" type="button" title="Import image size" aria-label="Import image size">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 20V4"></path>
+                <path d="M4 20h16"></path>
+                <path d="M8 16l8-8"></path>
+                <path d="M16 8h-5"></path>
+                <path d="M16 8v5"></path>
+              </svg>
+            </button>
+          </div>
+          <div class="size-lock-row">
+            <label>Canvas width
+              <input id="environmentCanvasWidth" type="number" min="100" max="10000" value="1600">
+            </label>
+            <label>Canvas height
+              <input id="environmentCanvasHeight" type="number" min="100" max="10000" value="1000">
+            </label>
+            <button id="environmentAspectLock" class="icon-button" type="button" title="Lock aspect ratio" aria-label="Lock aspect ratio" aria-pressed="false">
+              <svg class="lock-open-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="5" y="11" width="14" height="9" rx="2"></rect>
+                <path d="M8 11V8a4 4 0 0 1 7.4-2"></path>
+              </svg>
+              <svg class="lock-closed-icon hidden" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="5" y="11" width="14" height="9" rx="2"></rect>
+                <path d="M8 11V8a4 4 0 0 1 8 0v3"></path>
+              </svg>
+            </button>
+          </div>
+          <label>Grid type
+            <select id="environmentGridType">
+              <option value="square">Square</option>
+              <option value="free">Free movement</option>
+            </select>
+          </label>
+          <div id="environmentGridFields" class="grid3">
+            <label>Cell px
+              <input id="environmentCell" type="number" min="4" max="500" value="70">
+            </label>
+            <label>Margin H
+              <input id="environmentMarginH" type="number" min="0" max="1000" value="0">
+            </label>
+            <label>Margin V
+              <input id="environmentMarginV" type="number" min="0" max="1000" value="0">
+            </label>
+          </div>
+          <div class="grid2">
+            <label>Timestamp
+              <input id="environmentTimestamp" autocomplete="off">
+            </label>
+            <label>Scale
+              <input id="environmentScale" type="number" min="0.1" step="0.1" value="1">
+            </label>
+          </div>
+          <div class="grid2">
+            <label>Unit
+              <input id="environmentUnit" value="cell" autocomplete="off">
+            </label>
+          </div>
+          <button id="environmentYamlButton" class="primary" type="button">Add YAML to Clipboard</button>
+          <button id="environmentOpenVttButton" type="button">Open in VTT</button>
+          <textarea id="environmentYamlOutput" class="hidden" spellcheck="false"></textarea>
+          <div id="environmentStatus" class="status"></div>
+        </section>
+        <section class="environment-stage">
+          <div class="scene-canvas-shell">
+            <canvas id="environmentCanvas" width="800" height="500"></canvas>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section id="loadSceneView" class="view">
+      <div class="topline">
+        <h1>Load Scene</h1>
+        <button type="button" data-view="menuView">Menu</button>
+      </div>
+      <div class="app">
+        <section class="panel stack">
+          <label>Room URL
+            <input id="roomUrl" autocomplete="off">
+          </label>
+          <button id="loadSceneButton" class="primary" type="button">Load Scene</button>
+          <p>Scene loading will use the latest {TT_ENVIRONMENT} and {TT_ACTOR} blocks from the room.</p>
+        </section>
+        <section class="panel stack">
+          <h2>Snapshot</h2>
+          <p>The interactive table will appear here after the loader is wired up.</p>
+        </section>
+      </div>
+    </section>
+
+    <section id="tokenView" class="view">
+      <div class="topline">
+        <h1>Create Actor</h1>
+        <button type="button" data-view="menuView">Menu</button>
+      </div>
+      <div class="app">
+      <section class="panel stack">
+        <div class="tabs" role="group" aria-label="Token type">
+          <button class="tab" id="pcTab" type="button" aria-pressed="true">PC</button>
+          <button class="tab" id="npcTab" type="button" aria-pressed="false">NPC</button>
+        </div>
+
+        <div id="pcFields" class="stack">
+          <div class="row">
+            <label>Module URL
+              <input id="gameUrl" autocomplete="off">
+            </label>
+            <button id="loadProfiles" class="primary" type="button">Load</button>
+          </div>
+          <label>Character
+            <select id="characterSelect"></select>
+          </label>
+          <label>Image
+            <select id="imageSelect"></select>
+          </label>
+          <label>PC image source
+            <select id="pcImageSource">
+              <option value="profile">Character image</option>
+              <option value="custom">Custom URL</option>
+            </select>
+          </label>
+          <div id="pcCustomImageFields" class="stack hidden">
+            <label>Custom image URL
+              <input id="pcCustomImageUrl" placeholder="https://..." autocomplete="off">
+            </label>
+            <button id="loadPcCustomImage" class="primary" type="button">Load custom image</button>
+          </div>
+        </div>
+
+        <div id="npcFields" class="stack hidden">
+          <label>Image URL
+            <input id="npcImageUrl" placeholder="https://..." autocomplete="off">
+          </label>
+          <button id="loadNpcImage" class="primary" type="button">Load image</button>
+        </div>
+
+        <div class="grid2">
+          <label>Actor name
+            <input id="actorName" placeholder="Actor name" autocomplete="off">
+          </label>
+          <label>Token size
+            <input id="actorSize" type="number" min="0.5" step="0.1" value="1">
+          </label>
+        </div>
+        <div class="grid3">
+          <label>HP
+            <input id="actorHp" placeholder="10/10">
+          </label>
+          <label>AC
+            <input id="actorAc" placeholder="15">
+          </label>
+          <label>Barrier
+            <input id="actorBarrier" type="number" value="0">
+          </label>
+        </div>
+        <label>Action
+          <textarea id="actorAction" spellcheck="false"></textarea>
+        </label>
+        <label>Information
+          <textarea id="actorInfo" spellcheck="false"></textarea>
+        </label>
+
+        <div class="grid2">
+          <label>Placeholder
+            <input id="placeholder" value="AT" maxlength="4">
+          </label>
+          <label>Output size
+            <select id="outputSize">
+              <option value="256">256 px</option>
+              <option value="512">512 px</option>
+              <option value="128">128 px</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="grid3">
+          <label>Crop X
+            <input id="cropX" type="range" min="0" max="100" value="50">
+          </label>
+          <label>Crop Y
+            <input id="cropY" type="range" min="0" max="100" value="50">
+          </label>
+          <label>Crop size
+            <input id="cropSize" type="range" min="20" max="100" value="80">
+          </label>
+        </div>
+
+        <div class="grid3">
+          <label>Rotation
+            <input id="rotation" type="range" min="0" max="360" value="0">
+          </label>
+          <label>Flip X
+            <select id="flipX">
+              <option value="false">Off</option>
+              <option value="true">On</option>
+            </select>
+          </label>
+          <label>Flip Y
+            <select id="flipY">
+              <option value="false">Off</option>
+              <option value="true">On</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="grid3">
+          <label>Shape
+            <select id="shape">
+              <option value="circle">Circle</option>
+              <option value="square">Square</option>
+            </select>
+          </label>
+          <label>Border
+            <select id="borderStyle">
+              <option value="solid">Solid</option>
+              <option value="double">Double</option>
+              <option value="dashed">Dashed</option>
+              <option value="none">None</option>
+            </select>
+          </label>
+          <label>Width units
+            <input id="borderWidth" type="range" min="0" max="20" value="7">
+          </label>
+        </div>
+
+        <div class="grid2">
+          <label>Border paint
+            <select id="borderPaint">
+              <option value="solid">Solid color</option>
+              <option value="gradient">Gradient</option>
+              <option value="none">None</option>
+            </select>
+          </label>
+          <label>Gradient direction
+            <select id="gradientDirection">
+              <option value="left-right">Left to right</option>
+              <option value="top-bottom">Top to bottom</option>
+              <option value="center-edge">Center to edge</option>
+              <option value="bottom-left-top-right">Bottom-left to top-right</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="grid2">
+          <label>Border color A
+            <input id="borderColor" type="color" value="#2f6fed">
+          </label>
+          <label>Border color B
+            <input id="borderColorB" type="color" value="#43c6ac">
+          </label>
+        </div>
+
+        <div class="grid2">
+          <label>Fill color
+            <input id="fillColor" type="color" value="#2f6fed">
+          </label>
+        </div>
+
+        <button id="download" class="primary" type="button">Download Token PNG</button>
+        <button id="yamlButton" type="button">Export Actor</button>
+        <textarea id="yamlOutput" class="hidden" spellcheck="false"></textarea>
+        <div id="status" class="status"></div>
+      </section>
+
+      <section class="panel preview-wrap token-preview-panel">
+        <div class="canvas-shell">
+          <canvas id="tokenCanvas" width="256" height="256"></canvas>
+        </div>
+        <div class="source-preview" id="sourcePreview"></div>
+      </section>
+      </div>
+    </section>
+
+    <section id="vttView" class="view">
+      <canvas id="vttCanvas"></canvas>
+      <button id="vttBackToMenu" class="vtt-corner-menu" type="button">Menu</button>
+      <div class="vtt-menu">
+        <div class="vtt-menu-row">
+          <button id="vttImportToken" type="button">Import Token</button>
+          <button id="vttImportPc" type="button">Import PC</button>
+          <button id="vttCreateToken" type="button">Create Token</button>
+        </div>
+        <div class="vtt-menu-row">
+          <button id="vttRulerTool" type="button" aria-pressed="false">Ruler</button>
+          <select id="vttRulerType" aria-label="Ruler type">
+            <option value="direct">Straight</option>
+            <option value="manhattan">Manh. route</option>
+            <option value="cone">Cone</option>
+            <option value="circle">Circle</option>
+            <option value="cube">Cube</option>
+            <option value="line">Line</option>
+          </select>
+          <input id="vttRulerColor" type="color" value="#f7d774" title="Ruler color" aria-label="Ruler color">
+          <input id="vttConeAngle" class="hidden" type="number" min="1" max="360" value="90" title="Cone angle" aria-label="Cone angle">
+          <input id="vttLineWidth" class="hidden" type="number" min="0.1" step="0.1" value="1" title="Line width" aria-label="Line width">
+        </div>
+        <div class="vtt-menu-row">
+          <label>Grid Lock
+            <button id="vttGridLock" class="icon-button" type="button" title="Grid Lock" aria-label="Grid Lock" aria-pressed="true">
+              <svg class="lock-closed-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="5" y="11" width="14" height="9" rx="2"></rect>
+                <path d="M8 11V8a4 4 0 0 1 8 0v3"></path>
+              </svg>
+            </button>
+          </label>
+        </div>
+        <div class="vtt-menu-row">
+          <span class="muted">Show:</span>
+          <label><input id="vttShowNames" type="checkbox">Names</label>
+          <label><input id="vttShowHp" type="checkbox">HP</label>
+          <label><input id="vttShowAc" type="checkbox">AC</label>
+          <label><input id="vttShowDeleted" type="checkbox">Deleted</label>
+        </div>
+        <button id="vttExportChangedActors" type="button">Export Scene</button>
+        <details class="vtt-token-list" open>
+          <summary>Tokens List</summary>
+          <table class="vtt-token-table">
+            <thead>
+              <tr>
+                <th>Token</th>
+                <th>Name</th>
+                <th>HP</th>
+                <th>AC</th>
+              </tr>
+            </thead>
+            <tbody id="vttTokenListBody"></tbody>
+          </table>
+        </details>
+      </div>
+      <div id="vttRulerReadout" class="vtt-readout hidden"></div>
+    </section>
+  </main>
+
+  <div id="importTokenModal" class="modal-backdrop hidden">
+    <section class="modal">
+      <h2>Import Token</h2>
+      <textarea id="importTokenText" spellcheck="false" placeholder="{TT_ACTOR}..."></textarea>
+      <div class="modal-actions">
+        <button id="cancelImportToken" type="button">Cancel</button>
+        <button id="confirmImportToken" class="primary" type="button">Import</button>
+      </div>
+      <div id="importTokenStatus" class="status"></div>
+    </section>
+  </div>
+
+  <div id="importPcModal" class="modal-backdrop hidden">
+    <section class="modal">
+      <h2>Import PC</h2>
+      <label>Character
+        <select id="importPcSelect"></select>
+      </label>
+      <div class="modal-actions">
+        <button id="cancelImportPc" type="button">Cancel</button>
+        <button id="confirmImportPc" class="primary" type="button">Import</button>
+      </div>
+      <div id="importPcStatus" class="status"></div>
+    </section>
+  </div>
+
+  <div id="sceneTokenModal" class="modal-backdrop hidden">
+    <section class="modal wide">
+      <h2>Create Token</h2>
+      <div class="token-generator-inline">
+        <div class="stack scene-token-fields" style="max-width: 430px;">
+          <label>Name
+            <input id="sceneTokenName" value="New Token" autocomplete="off">
+          </label>
+          <label>Image URL
+            <input id="sceneTokenImageUrl" placeholder="https://..." autocomplete="off">
+          </label>
+          <div class="grid2">
+            <label>Placeholder
+              <input id="sceneTokenPlaceholder" value="NT" maxlength="4">
+            </label>
+            <label>Size
+            <input id="sceneTokenSize" type="number" min="0.5" step="0.1" value="1">
+            </label>
+          </div>
+          <div class="grid2">
+            <label>HP
+              <input id="sceneTokenHp" placeholder="10/10">
+            </label>
+            <label>AC
+              <input id="sceneTokenAc" placeholder="15">
+            </label>
+          </div>
+          <label>Action
+            <textarea id="sceneTokenAction" spellcheck="false" style="height: 50px;"></textarea>
+          </label>
+          <label>Information
+            <textarea id="sceneTokenInfo" spellcheck="false" style="height: 70px;"></textarea>
+          </label>
+          <div class="scene-token-transform-grid">
+            <label>Crop X
+              <input id="sceneTokenCropX" type="range" min="0" max="100" value="50">
+            </label>
+            <label>Crop Y
+              <input id="sceneTokenCropY" type="range" min="0" max="100" value="50">
+            </label>
+            <label>Crop size
+              <input id="sceneTokenCropSize" type="range" min="20" max="100" value="100">
+            </label>
+            <label>Rotation
+              <input id="sceneTokenRotation" type="range" min="0" max="360" value="0">
+            </label>
+          </div>
+          <div class="grid2">
+            <label>Background Color
+              <input id="sceneTokenColor" type="color" value="#2f6fed">
+            </label>
+            <label>Shape
+              <select id="sceneTokenShape">
+                <option value="circle">Circle</option>
+                <option value="square">Square</option>
+              </select>
+            </label>
+          </div>
+          <div class="grid2">
+            <label>Border Style
+              <select id="sceneTokenBorderStyle">
+                <option value="solid">Solid</option>
+                <option value="dashed">Dashed</option>
+                <option value="double">Double</option>
+                <option value="none">None</option>
+              </select>
+            </label>
+          </div>
+          <div class="grid2">
+            <label>Border Width Units
+              <input id="sceneTokenBorderWidth" type="number" min="0" max="20" step="1" value="7">
+            </label>
+            <label>Border Paint
+              <select id="sceneTokenBorderPaint">
+                <option value="solid">Solid Color</option>
+                <option value="gradient">Gradient</option>
+                <option value="none">None</option>
+              </select>
+            </label>
+          </div>
+          <div class="grid3">
+            <label>Border Color A
+              <input id="sceneTokenBorderColorA" type="color" value="#20252c">
+            </label>
+            <label>Border Color B
+              <input id="sceneTokenBorderColorB" type="color" value="#f7d774">
+            </label>
+            <label>Gradient Direction
+              <select id="sceneTokenBorderDirection">
+                <option value="left-right">Left to right</option>
+                <option value="top-bottom">Top to bottom</option>
+                <option value="center-edge">Center to edge</option>
+                <option value="bottom-left-top-right">Bottom left to top right</option>
+              </select>
+            </label>
+          </div>
+        </div>
+        <div class="stack">
+          <div class="canvas-shell">
+            <canvas id="sceneTokenPreview" width="256" height="256"></canvas>
+          </div>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button id="cancelSceneToken" type="button">Cancel</button>
+        <button id="addSceneToken" class="primary" type="button">Add YAML to Scene</button>
+      </div>
+    </section>
+  </div>
+
+  <div id="environmentImportModal" class="modal-backdrop hidden">
+    <section class="modal">
+      <h2>Import Environment</h2>
+      <textarea id="environmentImportText" spellcheck="false" placeholder="{TT_ENVIRONMENT}..."></textarea>
+      <div class="modal-actions">
+        <button id="cancelEnvironmentImport" type="button">Cancel</button>
+        <button id="confirmEnvironmentImport" class="primary" type="button">Import</button>
+      </div>
+      <div id="environmentImportStatus" class="status"></div>
+    </section>
+  </div>
+
+  <div id="vttExportModal" class="modal-backdrop hidden">
+    <section class="modal">
+      <h2>Export</h2>
+      <div class="modal-options">
+        <label><input id="vttExportDiff" type="radio" name="vttExportMode" value="diff" checked>Changes</label>
+        <label><input id="vttExportFull" type="radio" name="vttExportMode" value="full">Full Scene</label>
+        <label><input id="vttExportZipLink" type="radio" name="vttExportMode" value="zip">Scene-In-Link</label>
+      </div>
+      <textarea id="vttExportText" spellcheck="false"></textarea>
+      <div class="modal-actions">
+        <button id="cancelVttExport" type="button">Cancel</button>
+        <button id="copyVttExport" class="primary" type="button">Copy</button>
+      </div>
+      <div id="vttExportStatus" class="status"></div>
+    </section>
+  </div>
+
+  <div id="tokenSettingsModal" class="modal-backdrop hidden">
+    <section class="modal">
+      <h2>Token Settings</h2>
+      <div class="grid2">
+        <label>Name
+          <input id="settingsName" autocomplete="off">
+        </label>
+        <label>Size
+          <input id="settingsSize" type="number" min="0.5" step="0.1">
+        </label>
+      </div>
+      <input id="settingsTimestamp" type="hidden">
+      <div class="grid4">
+        <label>Current HP
+          <input id="settingsHpCurrent" type="number">
+        </label>
+        <label>Max HP
+          <input id="settingsHpMax" type="number">
+        </label>
+        <label>Barrier
+          <input id="settingsBarrier" type="number" value="0">
+        </label>
+        <label>AC
+          <input id="settingsAc" autocomplete="off">
+        </label>
+      </div>
+      <label>Action
+        <textarea id="settingsAction" spellcheck="false"></textarea>
+      </label>
+      <label>Information
+        <textarea id="settingsInfo" spellcheck="false"></textarea>
+      </label>
+      <label>Ribbon
+        <div class="row">
+          <input id="settingsRibbon" type="color" value="#000000">
+          <label><input id="settingsRibbonVisible" type="checkbox" checked></label>
+        </div>
+      </label>
+      <label>Shape
+        <select id="settingsShape">
+          <option value="circle">Circle</option>
+          <option value="square">Square</option>
+        </select>
+      </label>
+      <div class="grid2">
+        <label>Border Style
+          <select id="settingsBorderStyle">
+            <option value="solid">Solid</option>
+            <option value="dashed">Dashed</option>
+            <option value="double">Double</option>
+            <option value="none">None</option>
+          </select>
+        </label>
+        <label>Border Width Units
+          <input id="settingsBorderWidth" type="number" min="0" max="20" step="1">
+        </label>
+      </div>
+      <div class="grid2">
+        <label>Border Paint
+          <select id="settingsBorderPaint">
+            <option value="solid">Solid Color</option>
+            <option value="gradient">Gradient</option>
+            <option value="none">None</option>
+          </select>
+        </label>
+        <label>Gradient Direction
+          <select id="settingsBorderDirection">
+            <option value="left-right">Left to right</option>
+            <option value="top-bottom">Top to bottom</option>
+            <option value="center-edge">Center to edge</option>
+            <option value="bottom-left-top-right">Bottom left to top right</option>
+          </select>
+        </label>
+      </div>
+      <div class="grid2">
+        <label>Border Color A
+          <input id="settingsBorderColorA" type="color" value="#20252c">
+        </label>
+        <label>Border Color B
+          <input id="settingsBorderColorB" type="color" value="#f7d774">
+        </label>
+      </div>
+      <label class="compact-check-row">Deleted <input id="settingsDeleted" type="checkbox"></label>
+      <div class="modal-actions">
+        <button id="copyTokenSettings" type="button">Copy Token</button>
+        <button id="deleteTokenSettings" type="button">Delete Token</button>
+        <button id="cancelTokenSettings" type="button">Cancel</button>
+        <button id="saveTokenSettings" class="primary" type="button">Save</button>
+      </div>
+    </section>
+  </div>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

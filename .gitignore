@@ -1,0 +1,10 @@
+node_modules/
+.wrangler/
+.wrangler-dev.pid
+.dev.vars
+dist/
+dist-public/
+dist-upload/
+coverage/
+npm-debug.log*
+*.local
